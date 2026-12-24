@@ -1,6 +1,6 @@
 Libgit2 in Pawmmit
 ==================================
-Libgit2 v2 is still not released. For that reason, Pawmmit is still compatible with v1.9. However, for optimal performance, it's **strongly** recommended to use the bundled v2.0.0-rc.1 as it contains several performance patches **substantially** increasing the performance. This is especially important when working with large repositories.
+For the time being, Pawmmit is still compatible with v1.9. However, for optimal performance, it's **strongly** recommended to use the bundled v2.0.0 as it contains several performance patches **substantially** increasing the performance over stock libgit2. This is especially important when working with large repositories.
 
 The following patches and corresponding upstream PRs are applied
 

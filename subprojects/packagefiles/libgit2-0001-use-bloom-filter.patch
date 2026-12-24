@@ -1,8 +1,8 @@
 diff --git a/src/libgit2/commit_graph.c b/src/libgit2/commit_graph.c
-index 35556091b..1961559ee 100644
+index 93d0495a0..49e7c3034 100644
 --- a/src/libgit2/commit_graph.c
 +++ b/src/libgit2/commit_graph.c
-@@ -230,6 +230,7 @@ static int commit_graph_parse_bloom_filter(
+@@ -240,6 +240,7 @@ static int commit_graph_parse_bloom_filter(
  	file->bloom_filter_num_hashes = ntohl(data_header[1]);
  	file->bloom_filter_bits = ntohl(data_header[2]);
  	file->bloom_filter_data = data + bloom_filter_data->offset + 12;
@@ -10,7 +10,7 @@ index 35556091b..1961559ee 100644
  	return 0;
  }
  
-@@ -550,6 +551,7 @@ static int git_commit_graph_entry_get_byindex(
+@@ -572,6 +573,7 @@ static int git_commit_graph_entry_get_byindex(
  	}
  
  	commit_data = file->commit_data + pos * (oid_size + 4 * sizeof(uint32_t));
@@ -18,7 +18,7 @@ index 35556091b..1961559ee 100644
  	git_oid_from_raw(&e->tree_oid, commit_data, file->oid_type);
  	e->parent_indices[0] = ntohl(*((uint32_t *)(commit_data + oid_size)));
  	e->parent_indices[1] = ntohl(
-@@ -620,6 +622,17 @@ bool git_commit_graph_file_needs_refresh(const git_commit_graph_file *file, cons
+@@ -645,6 +647,17 @@ bool git_commit_graph_file_needs_refresh(const git_commit_graph_file *file, cons
  	return (memcmp(checksum, file->checksum, checksum_size) != 0);
  }
  
@@ -36,7 +36,7 @@ index 35556091b..1961559ee 100644
  int git_commit_graph_entry_find(
  		git_commit_graph_entry *e,
  		const git_commit_graph_file *file,
-@@ -1359,3 +1372,256 @@ int git_commit_graph__writer_dump(
+@@ -1385,3 +1398,256 @@ int git_commit_graph__writer_dump(
  {
  	return commit_graph_write(w, commit_graph_write_buf, cgraph);
  }
@@ -294,7 +294,7 @@ index 35556091b..1961559ee 100644
 +	return 0;
 +}
 diff --git a/src/libgit2/commit_graph.h b/src/libgit2/commit_graph.h
-index dc1c9e655..df6e261b4 100644
+index a533a4376..689f6a5d1 100644
 --- a/src/libgit2/commit_graph.h
 +++ b/src/libgit2/commit_graph.h
 @@ -9,6 +9,7 @@
@@ -312,7 +312,7 @@ index dc1c9e655..df6e261b4 100644
 +	/* Number of bytes in bloom_filter_data, excluding the chunk header */
 +	size_t bloom_filter_data_len;
 +
- 	/* 
+ 	/*
  	 * Hash version used in the bloom filter
  	 * Valid values are 1 and 2, both corresponding to murmur3
 @@ -116,6 +120,9 @@ typedef struct git_commit_graph_entry {
@@ -398,7 +398,7 @@ index e2dbd2aae..052ebb283 100644
  
  	uint16_t in_degree;
 diff --git a/src/libgit2/revwalk.c b/src/libgit2/revwalk.c
-index d2278cd37..0fb907d19 100644
+index 8e795f982..4e391d599 100644
 --- a/src/libgit2/revwalk.c
 +++ b/src/libgit2/revwalk.c
 @@ -8,6 +8,7 @@
@@ -858,7 +858,7 @@ index 000000000..87c4a18e5
 +		git__hash_v2(data, sizeof(data) - 1, SEED1));
 +}
 diff --git a/tests/libgit2/revwalk/pathspec.c b/tests/libgit2/revwalk/pathspec.c
-index e827fb833..9db1b8d50 100644
+index 5c757950d..9db1b8d50 100644
 --- a/tests/libgit2/revwalk/pathspec.c
 +++ b/tests/libgit2/revwalk/pathspec.c
 @@ -1,4 +1,5 @@
@@ -982,7 +982,7 @@ index e827fb833..9db1b8d50 100644
  	cl_git_pass(git_revwalk_push_head(walk));
  
  	i = 0;
-@@ -97,9 +93,34 @@ void test_revwalk_pathspec__wildcard(void)
+@@ -97,7 +93,7 @@ void test_revwalk_pathspec__wildcard(void)
  		i++;
  	}
  
@@ -991,33 +991,63 @@ index e827fb833..9db1b8d50 100644
  	cl_assert_equal_i(error, GIT_ITEROVER);
  
  	git_revwalk_free(walk);
- 	git_pathspec_free(ps);
+@@ -105,47 +101,26 @@ void test_revwalk_pathspec__wildcard(void)
  }
-+
-+/**
+ 
+ /**
+- * $ git log -- '*'
+- * Lists every commit
 + * Verify that we don't error out looking for bloom filter in a repo without
 + * commit graph
-+ */
+  */
+-static const char *expected_match_all_str[] = {
+-	"a65fedf39aefe402d3bb6e24df4d4f5fe4547750",
+-	"be3563ae3f795b2b4353bcce3a527ad0a4f7f644",
+-	"c47800c7266a2be04c571c04d5a6614691ea99bd",
+-	"9fd738e8f7967c078dceed8190330fc8648ee56a",
+-	"4a202b346bb0fb0db7eff3cffeb3c70babbd2045",
+-	"5b5b025afb0b4c913b4c338a42934a3863bf3644",
+-	"8496071c1b46c854b31185ea97743be6a8774479",
+-};
+-
+-void test_revwalk_pathspec__match_all(void)
 +void test_revwalk_pathspec__no_commit_graph(void)
-+{
+ {
 +	git_repository *bare_repo;
-+	git_revwalk *walk;
-+	git_pathspec *ps = NULL;
+ 	git_revwalk *walk;
+ 	git_pathspec *ps = NULL;
+-	git_oid id, expected[7];
+-	int i, error;
+-	char *path = "*";
 +	char *path = "README";
-+	git_strarray paths = { NULL, 1 };
-+	paths.strings = &path;
-+
+ 	git_strarray paths = { NULL, 1 };
+ 	paths.strings = &path;
+ 
+-	for (i = 0; i < 7; i++) {
+-		git_oid_from_string(&expected[i], expected_match_all_str[i], GIT_OID_SHA1);
+-	}
 +	cl_git_pass(git_repository_open(&bare_repo, cl_fixture("empty_bare.git")));
-+
+ 
+-	cl_git_pass(git_revwalk_new(&walk, repo));
 +	cl_git_pass(git_revwalk_new(&walk, bare_repo));
-+	cl_git_pass(git_pathspec_new(&ps, &paths));
-+
+ 	cl_git_pass(git_pathspec_new(&ps, &paths));
+-	cl_git_pass(git_revwalk_pathspec(walk, ps));
+-	cl_git_pass(git_revwalk_push_head(walk));
+ 
+-	i = 0;
+-	while ((error = git_revwalk_next(&id, walk)) == 0) {
+-		cl_assert_equal_oid(&expected[i], &id);
+-		i++;
+-	}
+-
+-	cl_assert_equal_i(i, 7);
+-	cl_assert_equal_i(error, GIT_ITEROVER);
 +	cl_git_pass(git_revwalk_pathspec(walk, ps));
-+
-+	git_revwalk_free(walk);
-+	git_pathspec_free(ps);
+ 
+ 	git_revwalk_free(walk);
+ 	git_pathspec_free(ps);
 +	git_repository_free(bare_repo);
-+}
+ }
 diff --git a/tests/libgit2/revwalk/pathspec_bloom.c b/tests/libgit2/revwalk/pathspec_bloom.c
 new file mode 100644
 index 000000000..1c2689f1d
@@ -1054,14 +1084,15 @@ index 000000000..1c2689f1d
 +}
 diff --git a/tests/libgit2/revwalk/pathspec_helpers.c b/tests/libgit2/revwalk/pathspec_helpers.c
 new file mode 100644
-index 000000000..086aee501
+index 000000000..87cda2f9f
 --- /dev/null
 +++ b/tests/libgit2/revwalk/pathspec_helpers.c
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,170 @@
 +#include "pathspec_helpers.h"
 +
 +static char *pattern_readme[] = { "README" };
 +static char *pattern_wildcard_txt[] = { "*.txt" };
++static char *pattern_match_all[] = { "*" };
 +static char *pattern_no_match[] = { "does-not-exist.xyz" };
 +static char *pattern_directory_ab[] = { "ab" };
 +static char *pattern_wildcard_with_prefix[] = { "ab/*.txt" };
@@ -1143,6 +1174,8 @@ index 000000000..086aee501
 +		pathspec_expected_exact_str, 2 },
 +	{ "wildcard", NULL, pattern_wildcard_txt, 1,
 +		expected_wildcard_str, 5 },
++	{ "match_all", NULL, pattern_match_all, 1,
++		pathspec_expected_all_str, 7 },
 +	{ "no_match", NULL, pattern_no_match, 1,
 +		NULL, 0 },
 +	{ "directory", "refs/heads/subtrees", pattern_directory_ab, 1,

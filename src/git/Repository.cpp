@@ -96,10 +96,11 @@ int checkout_notify(git_checkout_notify_t why, const char *path,
   return cbs->notify(status, path) ? 0 : -1;
 }
 
-void checkout_progress(const char *path, size_t current, size_t total,
-                       void *payload) {
+int checkout_progress(const char *path, size_t current, size_t total,
+                      void *payload) {
   auto *cbs = reinterpret_cast<Repository::CheckoutCallbacks *>(payload);
   cbs->progress(path, current, total);
+  return 0;
 }
 
 int insert_stash_id(size_t index, const char *message, const git_oid *id,
@@ -1075,7 +1076,14 @@ bool Repository::checkout(const Commit &commit, CheckoutCallbacks *callbacks,
     opts.notify_cb = checkout_notify;
     opts.notify_payload = callbacks;
 
+#if LIBGIT2_VERSION_CHECK(2, 0, 0)
     opts.progress_cb = checkout_progress;
+#else
+    opts.progress_cb = [](const char *path, size_t current, size_t total,
+                          void *payload) {
+      checkout_progress(path, current, total, payload);
+    };
+#endif
     opts.progress_payload = callbacks;
   }
 
