@@ -89,10 +89,10 @@ modules:
       # Pre-seeds subprojects/packagecache/ since this sandbox has no network
       # mid-build; keep hashes in sync with subprojects/*.wrap.
       - type: file
-        url: https://github.com/libgit2/libgit2/archive/refs/tags/v2.0.0-rc.1.tar.gz
-        sha256: c8b3af8b6b1aa70d83da5dee39142df2b9959087b4dd2a302e6edfea354dd1b2
+        url: https://github.com/libgit2/libgit2/archive/refs/tags/v2.0.0.tar.gz
+        sha256: 8abf4c52a1494031a50ba2e9627027dee21a0c8b146b83b4c913eec21d9782f5
         dest: subprojects/packagecache
-        dest-filename: libgit2-2.0.0-rc.1.tar.gz
+        dest-filename: libgit2-2.0.0.tar.gz
       - type: file
         url: https://downloads.sourceforge.net/project/scintilla/scintilla/5.6.7/scintilla567.tgz
         sha256: 19e4476706750056f86ca70974810e4a5b08e73477e13f7d9fae78243606f6a7

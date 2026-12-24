@@ -1,4 +1,4 @@
-From 8b15add0652d0a7c75a2072739886f48999ea8f7 Mon Sep 17 00:00:00 2001
+From fe1c81a2db5a176a7badd70464bfb22a46c5ef8d Mon Sep 17 00:00:00 2001
 From: Alf Henrik Sauge <alf.henrik.sauge@gmail.com>
 Date: Fri, 13 Nov 2026 23:27:50 +0100
 Subject: [PATCH 1/5] stash: fix errors in commit_worktree not being correctly
@@ -9,10 +9,10 @@ Subject: [PATCH 1/5] stash: fix errors in commit_worktree not being correctly
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/src/libgit2/stash.c b/src/libgit2/stash.c
-index 3b00ab485..788a8ff0d 100644
+index c480a3a52..fef86b2eb 100644
 --- a/src/libgit2/stash.c
 +++ b/src/libgit2/stash.c
-@@ -488,9 +488,9 @@ static int commit_worktree(
+@@ -490,9 +490,9 @@ static int commit_worktree(
  	git_index_options index_opts = GIT_INDEX_OPTIONS_FOR_REPO(repo);
  	int error = 0, ignorecase;
  
@@ -28,7 +28,7 @@ index 3b00ab485..788a8ff0d 100644
 2.56.1
 
 
-From 54389bea93097f85d2972fc657454509ce8b6eca Mon Sep 17 00:00:00 2001
+From 558aefd47b9b22628c4e9f9b716985bc81d622a7 Mon Sep 17 00:00:00 2001
 From: Alf Henrik Sauge <alf.henrik.sauge@gmail.com>
 Date: Fri, 13 Nov 2026 23:36:12 +0100
 Subject: [PATCH 2/5] stash: reuse the index tree cache when building the
@@ -43,10 +43,10 @@ unnecessary rehashing
  3 files changed, 36 insertions(+)
 
 diff --git a/src/libgit2/stash.c b/src/libgit2/stash.c
-index 788a8ff0d..e24d01774 100644
+index fef86b2eb..e82204da9 100644
 --- a/src/libgit2/stash.c
 +++ b/src/libgit2/stash.c
-@@ -491,6 +491,7 @@ static int commit_worktree(
+@@ -493,6 +493,7 @@ static int commit_worktree(
  	if ((error = git_repository_index(&r_index, repo)) < 0 ||
  	    (error = git_index_new_ext(&i_index, &index_opts)) < 0 ||
  	    (error = git_index__fill(i_index, &r_index->entries)) < 0 ||
@@ -115,7 +115,7 @@ index e4a73f277..474aa201a 100644
 2.56.1
 
 
-From fa812f2e3c4adc88cb41f90665eb78ef8d3fd18f Mon Sep 17 00:00:00 2001
+From f6b6aa0577819e953592d2b92ca096a9158b35ef Mon Sep 17 00:00:00 2001
 From: Alf Henrik Sauge <alf.henrik.sauge@gmail.com>
 Date: Sun, 15 Nov 2026 09:42:30 +0100
 Subject: [PATCH 3/5] stash: reuse diffs to check for changes
@@ -127,15 +127,15 @@ be avoided by using the diffs up front.
 Add regression tests for corner cases this code touches, namely
 untracked and ignored files.
 ---
- src/libgit2/stash.c        | 111 ++++++++++++++++++++++++-------------
- tests/libgit2/stash/save.c |  55 ++++++++++++++++++
- 2 files changed, 129 insertions(+), 37 deletions(-)
+ src/libgit2/stash.c        | 120 ++++++++++++++++++++++++-------------
+ tests/libgit2/stash/save.c |  55 +++++++++++++++++
+ 2 files changed, 133 insertions(+), 42 deletions(-)
 
 diff --git a/src/libgit2/stash.c b/src/libgit2/stash.c
-index e24d01774..0b5c92bb4 100644
+index e82204da9..a585d9b75 100644
 --- a/src/libgit2/stash.c
 +++ b/src/libgit2/stash.c
-@@ -377,41 +377,44 @@ static git_diff_delta *stash_delta_merge(
+@@ -378,42 +378,45 @@ static git_diff_delta *stash_delta_merge(
  	return git_diff__merge_like_cgit(a, b, pool);
  }
  
@@ -156,6 +156,7 @@ index e24d01774..0b5c92bb4 100644
  	int error;
  
  	opts.flags = GIT_DIFF_IGNORE_SUBMODULES | GIT_DIFF_INCLUDE_UNTRACKED;
+ 	opts.update_index = GIT_INDEX_UPDATE_NONE;
  
  	if ((error = git_commit_tree(&b_tree, b_commit)) < 0)
 -		goto cleanup;
@@ -199,7 +200,7 @@ index e24d01774..0b5c92bb4 100644
  }
  
  static int build_stash_commit_from_tree(
-@@ -481,7 +484,8 @@ static int commit_worktree(
+@@ -483,7 +486,8 @@ static int commit_worktree(
  	const char *message,
  	git_commit *i_commit,
  	git_commit *b_commit,
@@ -209,7 +210,7 @@ index e24d01774..0b5c92bb4 100644
  {
  	git_index *i_index = NULL, *r_index = NULL;
  	git_tree *w_tree = NULL;
-@@ -497,7 +501,7 @@ static int commit_worktree(
+@@ -499,7 +503,7 @@ static int commit_worktree(
  
  	git_index__set_ignore_case(i_index, ignorecase);
  
@@ -218,7 +219,7 @@ index e24d01774..0b5c92bb4 100644
  		goto cleanup;
  
  	error = build_stash_commit_from_tree(
-@@ -575,26 +579,53 @@ static int is_dirty_cb(const char *path, unsigned int status, void *payload)
+@@ -577,29 +581,55 @@ static int is_dirty_cb(const char *path, unsigned int status, void *payload)
  	return GIT_PASSTHROUGH;
  }
  
@@ -230,20 +231,27 @@ index e24d01774..0b5c92bb4 100644
 +	size_t d, max_d = git_diff_num_deltas(diff);
  
 -	opts.show  = GIT_STATUS_SHOW_INDEX_AND_WORKDIR;
--	opts.flags = GIT_STATUS_OPT_EXCLUDE_SUBMODULES;
+-	opts.flags = GIT_STATUS_EXCLUDE_SUBMODULES;
+-	opts.update_index = GIT_INDEX_UPDATE_NONE;
+-	opts.renames = GIT_STATUS_RENAMES_NONE;
 +	for (d = 0; d < max_d; d++) {
 +		const git_diff_delta *delta = git_diff_get_delta(diff, d);
  
 -	if (flags & GIT_STASH_INCLUDE_UNTRACKED)
--		opts.flags |= GIT_STATUS_OPT_INCLUDE_UNTRACKED |
--			GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS;
+-		opts.flags |= GIT_STATUS_RECURSE_UNTRACKED_DIRS;
+-	else
+-		opts.flags |= GIT_STATUS_EXCLUDE_UNTRACKED;
 +		if (delta->status != GIT_DELTA_UNTRACKED || include_untracked)
 +			return true;
 +	}
-+
+ 
+-	if (flags & GIT_STASH_INCLUDE_IGNORED)
+-		opts.flags |= GIT_STATUS_INCLUDE_IGNORED |
+-		              GIT_STATUS_RECURSE_IGNORED_DIRS;
 +	return false;
 +}
-+
+ 
+-	error = git_status_workdir_foreach(repo, &opts, is_dirty_cb, NULL);
 +static int ensure_there_are_changes_to_stash(
 +	git_repository *repo,
 +	const git_diff *head_to_idx,
@@ -251,7 +259,8 @@ index e24d01774..0b5c92bb4 100644
 +	uint32_t flags)
 +{
 +	int error = 0;
-+
+ 
+-	if (error == GIT_PASSTHROUGH)
 +	/* The incoming diffs don't include ignored files, so fall back to status
 +	 * iteration to include them. This is essentially creating new diffs,
 +	 * so we only want to do this when it's strictly needed.
@@ -260,19 +269,18 @@ index e24d01774..0b5c92bb4 100644
 +		git_status_options opts = GIT_STATUS_OPTIONS_INIT;
 +
 +		opts.show  = GIT_STATUS_SHOW_INDEX_AND_WORKDIR;
-+		opts.flags = GIT_STATUS_OPT_EXCLUDE_SUBMODULES;
- 
--	if (flags & GIT_STASH_INCLUDE_IGNORED)
- 		opts.flags |= GIT_STATUS_OPT_INCLUDE_IGNORED |
- 			GIT_STATUS_OPT_RECURSE_IGNORED_DIRS;
- 
--	error = git_status_foreach_ext(repo, &opts, is_dirty_cb, NULL);
++		opts.flags = GIT_STATUS_EXCLUDE_SUBMODULES |
++		             GIT_STATUS_INCLUDE_IGNORED |
++		             GIT_STATUS_RECURSE_IGNORED_DIRS;
++		opts.update_index = GIT_INDEX_UPDATE_NONE;
++		opts.renames = GIT_STATUS_RENAMES_NONE;
++
 +		if (flags & GIT_STASH_INCLUDE_UNTRACKED)
-+			opts.flags |= GIT_STATUS_OPT_INCLUDE_UNTRACKED |
-+				GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS;
- 
--	if (error == GIT_PASSTHROUGH)
-+		error = git_status_foreach_ext(repo, &opts, is_dirty_cb, NULL);
++			opts.flags |= GIT_STATUS_RECURSE_UNTRACKED_DIRS;
++		else
++			opts.flags |= GIT_STATUS_EXCLUDE_UNTRACKED;
++
++		error = git_status_workdir_foreach(repo, &opts, is_dirty_cb, NULL);
 +
 +		if (error == GIT_PASSTHROUGH)
 +			return 0;
@@ -283,7 +291,7 @@ index e24d01774..0b5c92bb4 100644
  
  	if (!error)
  		return create_error(GIT_ENOTFOUND, "there is nothing to stash.");
-@@ -691,6 +722,7 @@ int git_stash_save_with_opts(
+@@ -700,6 +730,7 @@ int git_stash_save_with_opts(
  	git_str msg = GIT_STR_INIT;
  	git_tree *tree = NULL;
  	git_reference *head = NULL;
@@ -291,7 +299,7 @@ index e24d01774..0b5c92bb4 100644
  	git_index_options index_opts = GIT_INDEX_OPTIONS_FOR_REPO(repo);
  	bool has_paths = false;
  
-@@ -708,17 +740,20 @@ int git_stash_save_with_opts(
+@@ -717,17 +748,20 @@ int git_stash_save_with_opts(
  	if ((error = retrieve_base_commit_and_message(&b_commit, &msg, repo)) < 0)
  		goto cleanup;
  
@@ -316,7 +324,7 @@ index e24d01774..0b5c92bb4 100644
  	if ((error = commit_index(&i_commit, repo, index, opts->stasher,
  				  git_str_cstr(&msg), b_commit)) < 0)
  		goto cleanup;
-@@ -733,7 +768,7 @@ int git_stash_save_with_opts(
+@@ -742,7 +776,7 @@ int git_stash_save_with_opts(
  
  	if (!has_paths) {
  		if ((error = commit_worktree(out, repo, opts->stasher, git_str_cstr(&msg),
@@ -325,7 +333,7 @@ index e24d01774..0b5c92bb4 100644
  			goto cleanup;
  	} else {
  		if ((error = git_index_new_ext(&paths_index, &index_opts)) < 0 ||
-@@ -763,6 +798,8 @@ cleanup:
+@@ -772,6 +806,8 @@ cleanup:
  	git_commit_free(u_commit);
  	git_tree_free(tree);
  	git_reference_free(head);
@@ -335,10 +343,10 @@ index e24d01774..0b5c92bb4 100644
  	git_index_free(paths_index);
  
 diff --git a/tests/libgit2/stash/save.c b/tests/libgit2/stash/save.c
-index 23f3c1cbb..b51b44ed0 100644
+index cc5e2bcb8..fbc747aaa 100644
 --- a/tests/libgit2/stash/save.c
 +++ b/tests/libgit2/stash/save.c
-@@ -342,6 +342,61 @@ void test_stash_save__cannot_stash_when_there_are_no_local_change(void)
+@@ -353,6 +353,61 @@ void test_stash_save__cannot_stash_when_there_are_no_local_change(void)
  		git_stash_save(&stash_tip_oid, repo, signature, NULL, GIT_STASH_INCLUDE_UNTRACKED));
  }
  
@@ -404,7 +412,7 @@ index 23f3c1cbb..b51b44ed0 100644
 2.56.1
 
 
-From 06f484f41c899d013866c708f5f9392fc346d160 Mon Sep 17 00:00:00 2001
+From b3c3062e1ef0e3c842385971bd3ee999451bef02 Mon Sep 17 00:00:00 2001
 From: Alf Henrik Sauge <alf.henrik.sauge@gmail.com>
 Date: Mon, 16 Nov 2026 00:25:43 +0100
 Subject: [PATCH 4/5] stash: only reset the stashed paths when stashing paths
@@ -418,10 +426,10 @@ losing unstashed changes.
  2 files changed, 68 insertions(+), 12 deletions(-)
 
 diff --git a/src/libgit2/stash.c b/src/libgit2/stash.c
-index 0b5c92bb4..2d4fcb961 100644
+index a585d9b75..4a89e6a36 100644
 --- a/src/libgit2/stash.c
 +++ b/src/libgit2/stash.c
-@@ -275,7 +275,7 @@ static int build_untracked_tree(
+@@ -276,7 +276,7 @@ static int build_untracked_tree(
  	git_tree **tree_out,
  	git_repository *repo,
  	git_commit *i_commit,
@@ -430,7 +438,7 @@ index 0b5c92bb4..2d4fcb961 100644
  {
  	git_index *i_index = NULL;
  	git_tree *i_tree = NULL;
-@@ -288,18 +288,23 @@ static int build_untracked_tree(
+@@ -289,18 +289,23 @@ static int build_untracked_tree(
  	if ((error = git_index_new_ext(&i_index, &index_opts)) < 0)
  		goto cleanup;
  
@@ -456,7 +464,7 @@ index 0b5c92bb4..2d4fcb961 100644
  	if ((error = git_commit_tree(&i_tree, i_commit)) < 0)
  		goto cleanup;
  
-@@ -321,17 +326,16 @@ cleanup:
+@@ -322,17 +327,16 @@ cleanup:
  static int commit_untracked(
  	git_commit **u_commit,
  	git_repository *repo,
@@ -476,7 +484,7 @@ index 0b5c92bb4..2d4fcb961 100644
  		goto cleanup;
  
  	if ((error = git_str_printf(&msg, "untracked files on %s\n", message)) < 0)
-@@ -341,8 +345,8 @@ static int commit_untracked(
+@@ -342,8 +346,8 @@ static int commit_untracked(
  		&u_commit_oid,
  		repo,
  		NULL,
@@ -487,7 +495,7 @@ index 0b5c92bb4..2d4fcb961 100644
  		NULL,
  		git_str_cstr(&msg),
  		u_tree,
-@@ -681,7 +685,11 @@ static int ensure_there_are_changes_to_stash_paths(
+@@ -689,7 +693,11 @@ static int ensure_there_are_changes_to_stash_paths(
  	return error;
  }
  
@@ -500,7 +508,7 @@ index 0b5c92bb4..2d4fcb961 100644
  {
  	git_checkout_options opts = GIT_CHECKOUT_OPTIONS_INIT;
  
-@@ -690,6 +698,10 @@ static int reset_index_and_workdir(git_repository *repo, git_commit *commit, uin
+@@ -698,6 +706,10 @@ static int reset_index_and_workdir(git_repository *repo, git_commit *commit, uin
  		opts.checkout_strategy |= GIT_CHECKOUT_REMOVE_UNTRACKED;
  	if (flags & GIT_STASH_INCLUDE_IGNORED)
  		opts.checkout_strategy |= GIT_CHECKOUT_REMOVE_IGNORED;
@@ -511,7 +519,7 @@ index 0b5c92bb4..2d4fcb961 100644
  
  	return git_checkout_tree(repo, (git_object *)commit, &opts);
  }
-@@ -759,8 +771,8 @@ int git_stash_save_with_opts(
+@@ -767,8 +779,8 @@ int git_stash_save_with_opts(
  		goto cleanup;
  
  	if ((opts->flags & (GIT_STASH_INCLUDE_UNTRACKED | GIT_STASH_INCLUDE_IGNORED)) &&
@@ -522,7 +530,7 @@ index 0b5c92bb4..2d4fcb961 100644
  		goto cleanup;
  
  	if ((error = prepare_worktree_commit_message(&msg, opts->message)) < 0)
-@@ -788,7 +800,9 @@ int git_stash_save_with_opts(
+@@ -796,7 +808,9 @@ int git_stash_save_with_opts(
  
  	if (!(opts->flags & GIT_STASH_KEEP_ALL) &&
  	    (error = reset_index_and_workdir(repo,
@@ -534,10 +542,10 @@ index 0b5c92bb4..2d4fcb961 100644
  
  cleanup:
 diff --git a/tests/libgit2/stash/save.c b/tests/libgit2/stash/save.c
-index b51b44ed0..4ad3c473e 100644
+index fbc747aaa..f9c4a3809 100644
 --- a/tests/libgit2/stash/save.c
 +++ b/tests/libgit2/stash/save.c
-@@ -580,3 +580,45 @@ void test_stash_save__option_paths(void)
+@@ -591,3 +591,45 @@ void test_stash_save__option_paths(void)
  	assert_blob_oid("refs/stash:.gitignore", "ac4d88de61733173d9959e4b77c69b9f17a00980");
  	assert_blob_oid("refs/stash:just.ignore", NULL);
  }
@@ -556,11 +564,11 @@ index b51b44ed0..4ad3c473e 100644
 +	assert_status(repo, "who", GIT_STATUS_CURRENT);
 +
 +	/* Changes to paths that were not stashed are kept in the index and workdir */
-+	assert_status(repo, "what", GIT_STATUS_WT_MODIFIED | GIT_STATUS_INDEX_MODIFIED);
++	assert_status(repo, "what", GIT_STATUS_WORKDIR_MODIFIED | GIT_STATUS_INDEX_MODIFIED);
 +	assert_status(repo, "how", GIT_STATUS_INDEX_MODIFIED);
 +	assert_status(repo, "why", GIT_STATUS_INDEX_NEW);
-+	assert_status(repo, "where", GIT_STATUS_WT_MODIFIED | GIT_STATUS_INDEX_NEW);
-+	assert_status(repo, "when", GIT_STATUS_WT_NEW);
++	assert_status(repo, "where", GIT_STATUS_WORKDIR_MODIFIED | GIT_STATUS_INDEX_NEW);
++	assert_status(repo, "when", GIT_STATUS_WORKDIR_NEW);
 +	assert_status(repo, "just.ignore", GIT_STATUS_IGNORED);
 +
 +	cl_assert_equal_file("see you later\n", 0, "stash/what");
@@ -580,14 +588,14 @@ index b51b44ed0..4ad3c473e 100644
 +
 +	/* 'when' is untracked but outside the paths, so it is neither stashed nor removed */
 +	assert_blob_oid("refs/stash^3:when", NULL);
-+	assert_status(repo, "when", GIT_STATUS_WT_NEW);
++	assert_status(repo, "when", GIT_STATUS_WORKDIR_NEW);
 +	cl_assert_equal_file("now\n", 0, "stash/when");
 +}
 -- 
 2.56.1
 
 
-From ef7a6cb23de34e6c39365150ba9dd9d38de510d6 Mon Sep 17 00:00:00 2001
+From 7a48d2945c2fcbda1e2d9f5a884bee00df87c588 Mon Sep 17 00:00:00 2001
 From: Alf Henrik Sauge <alf.henrik.sauge@gmail.com>
 Date: Mon, 16 Nov 2026 18:02:37 +0100
 Subject: [PATCH 5/5] stash: after stashing, reset only changed paths
@@ -600,10 +608,10 @@ aren't being removed.
  1 file changed, 52 insertions(+), 3 deletions(-)
 
 diff --git a/src/libgit2/stash.c b/src/libgit2/stash.c
-index 2d4fcb961..904229cf5 100644
+index 4a89e6a36..c60b7bba8 100644
 --- a/src/libgit2/stash.c
 +++ b/src/libgit2/stash.c
-@@ -706,6 +706,55 @@ static int reset_index_and_workdir(
+@@ -714,6 +714,55 @@ static int reset_index_and_workdir(
  	return git_checkout_tree(repo, (git_object *)commit, &opts);
  }
  
@@ -659,7 +667,7 @@ index 2d4fcb961..904229cf5 100644
  int git_stash_save(
  	git_oid *out,
  	git_repository *repo,
-@@ -799,10 +848,10 @@ int git_stash_save_with_opts(
+@@ -807,10 +856,10 @@ int git_stash_save_with_opts(
  		goto cleanup;
  
  	if (!(opts->flags & GIT_STASH_KEEP_ALL) &&
