@@ -7,7 +7,7 @@ project(
     # need it to prefer installed paths. The fallback Lua would otherwise be a
     # shared library that no packaging step bundles.
     default_options: [
-        'cpp_std=c++17',
+        'cpp_std=c++20',
         'c_std=c99',
         'warning_level=1',
         'b_ndebug=if-release',

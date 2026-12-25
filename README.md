@@ -54,9 +54,9 @@ Remember to search for existing issues before creating a new one.
 Build Environment
 -----------------
 
-* C++17 compiler
-  * Windows - MSVC >= 2019 recommended
-  * Linux - GCC >= 9 / Clang >= 10 recommended
+* C++20 compiler
+  * Windows - MSVC >= 2022 recommended
+  * Linux - GCC >= 14 / Clang >= 10 recommended
   * macOS - Xcode >= 12 recommended
 * [Meson](https://mesonbuild.com) >= 1.3
 * Ninja

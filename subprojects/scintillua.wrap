@@ -1,10 +1,10 @@
 [wrap-file]
-directory = scintillua-scintillua_6.7
-source_url = https://github.com/orbitalquark/scintillua/archive/refs/tags/scintillua_6.7.tar.gz
-source_filename = scintillua-scintillua_6.7.tar.gz
-source_hash = 47fe74d86d8616779c9efc659f737de4b8bfe6dfc022692a7fdeaf7995710ae5
+directory = scintillua-scintillua_6.8
+source_url = https://github.com/orbitalquark/scintillua/archive/refs/tags/scintillua_6.8.tar.gz
+source_filename = scintillua-scintillua_6.8.tar.gz
+source_hash = 9169c90df9e7bf82c162b8f131766f196f78eca75bc354259ad3cab6594b1431
 patch_directory = scintillua
-diff_files = scintillua-0001-match-plain-text-words-in-markup-langues-for-better-performance.patch, scintillua-0002-fixed-performance-issue-detecting-code-blocks-in-markdown-lexer.patch, scintillua-0003-luajit-compat.patch
+diff_files = scintillua-0003-luajit-compat.patch
 
 [provide]
 scintillua = scintillua_dep

@@ -1,8 +1,8 @@
 project(
     'lexilla',
     'cpp',
-    version: '5.5.3',
-    default_options: ['cpp_std=c++17'],
+    version: '5.6.0',
+    default_options: ['cpp_std=c++20'],
 )
 
 # Lexilla builds against Scintilla's public headers (ILexer.h, Sci_Position.h, ...).
@@ -17,9 +17,11 @@ lexilla_sources = files(
     'lexlib/CharacterCategory.cxx',
     'lexlib/CharacterSet.cxx',
     'lexlib/DefaultLexer.cxx',
+    'lexlib/LexAccessor.cxx',
     'lexlib/LexerBase.cxx',
     'lexlib/LexerModule.cxx',
     'lexlib/LexerSimple.cxx',
+    'lexlib/OptionSet.cxx',
     'lexlib/PropSetSimple.cxx',
     'lexlib/StyleContext.cxx',
     'lexlib/WordList.cxx',

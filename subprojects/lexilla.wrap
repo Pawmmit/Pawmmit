@@ -1,8 +1,8 @@
 [wrap-file]
-directory = lexilla-rel-5-5-4
-source_url = https://github.com/ScintillaOrg/lexilla/archive/refs/tags/rel-5-5-4.tar.gz
-source_filename = lexilla-rel-5-5-4.tar.gz
-source_hash = a80c80b2f39db8a27ab158e3444dbeb16439f9a0ddb5eddafc5cb47cabc9c43e
+directory = lexilla-rel-5-6-0
+source_url = https://github.com/ScintillaOrg/lexilla/archive/refs/tags/rel-5-6-0.tar.gz
+source_filename = lexilla-rel-5-6-0.tar.gz
+source_hash = 099bfbe1da11d4d9380a783eb1b2b1b820635a00743090d0ed806078718cde68
 patch_directory = lexilla
 
 [provide]

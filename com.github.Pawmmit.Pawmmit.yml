@@ -83,9 +83,11 @@ modules:
     config-opts: ["--buildtype=release", "-Dflatpak=true", "-Dbundled=true", "-Denable_update_over_gui=false", "-Dtests=false"]
     builddir: true
     sources:
+      # Builds the committed HEAD of the checkout holding this manifest, so the
+      # source always matches the pre-seeded archives below.
       - type: git
-        url: https://github.com/Pawmmit/Pawmmit.git
-        branch: main
+        path: .
+        branch: HEAD
       # Pre-seeds subprojects/packagecache/ since this sandbox has no network
       # mid-build; keep hashes in sync with subprojects/*.wrap.
       - type: file
@@ -94,20 +96,20 @@ modules:
         dest: subprojects/packagecache
         dest-filename: libgit2-2.0.0.tar.gz
       - type: file
-        url: https://downloads.sourceforge.net/project/scintilla/scintilla/5.6.7/scintilla567.tgz
-        sha256: 19e4476706750056f86ca70974810e4a5b08e73477e13f7d9fae78243606f6a7
+        url: https://downloads.sourceforge.net/project/scintilla/scintilla/5.7.0/scintilla570.tgz
+        sha256: cc9a20bb7ce9fdd8f4ef32a7ba69fa252fcab47f80a149acaa4f5dd597ea1d01
         dest: subprojects/packagecache
-        dest-filename: scintilla567.tgz
+        dest-filename: scintilla570.tgz
       - type: file
-        url: https://github.com/ScintillaOrg/lexilla/archive/refs/tags/rel-5-5-4.tar.gz
-        sha256: a80c80b2f39db8a27ab158e3444dbeb16439f9a0ddb5eddafc5cb47cabc9c43e
+        url: https://github.com/ScintillaOrg/lexilla/archive/refs/tags/rel-5-6-0.tar.gz
+        sha256: 099bfbe1da11d4d9380a783eb1b2b1b820635a00743090d0ed806078718cde68
         dest: subprojects/packagecache
-        dest-filename: lexilla-rel-5-5-4.tar.gz
+        dest-filename: lexilla-rel-5-6-0.tar.gz
       - type: file
-        url: https://github.com/orbitalquark/scintillua/archive/refs/tags/scintillua_6.7.tar.gz
-        sha256: 47fe74d86d8616779c9efc659f737de4b8bfe6dfc022692a7fdeaf7995710ae5
+        url: https://github.com/orbitalquark/scintillua/archive/refs/tags/scintillua_6.8.tar.gz
+        sha256: 9169c90df9e7bf82c162b8f131766f196f78eca75bc354259ad3cab6594b1431
         dest: subprojects/packagecache
-        dest-filename: scintillua-scintillua_6.7.tar.gz
+        dest-filename: scintillua-scintillua_6.8.tar.gz
       - type: file
         url: http://www.inf.puc-rio.br/~roberto/lpeg/lpeg-1.1.0.tar.gz
         sha256: 4b155d67d2246c1ffa7ad7bc466c1ea899bbc40fef0257cc9c03cecbaed4352a

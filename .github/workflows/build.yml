@@ -49,18 +49,18 @@ jobs:
 
     - name: Checkout repository
       uses: actions/checkout@v6
+      with:
+        # The manifest clones this checkout, which a shallow clone can't serve.
+        fetch-depth: 0
 
     - name: Point manifest at this checkout
       if: github.ref_type != 'tag'
       run: >
-        sed -i 's@\(tag\|branch\|commit\): .*@commit: "${{ (github.event.pull_request && github.event.pull_request.head.sha) || github.sha }}"@' com.github.Pawmmit.Pawmmit.yml
+        sed -i 's@\(tag\|branch\|commit\): .*@commit: "${{ github.sha }}"@' com.github.Pawmmit.Pawmmit.yml
     - name: Use correct git tag
       if: github.ref_type == 'tag'
       run: >
         sed -i 's@\(tag\|branch\|commit\): .*$@tag: "${{ github.ref_name }}"@' com.github.Pawmmit.Pawmmit.yml
-    - name: Replace source url
-      run: >
-        sed -i "s@url: .*Pawmmit.git@url: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY@" com.github.Pawmmit.Pawmmit.yml
     - name: Add dev build marker
       if: github.ref_type != 'tag'
       run: |

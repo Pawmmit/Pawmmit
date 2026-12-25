@@ -1,7 +1,7 @@
 project(
     'scintillua',
     'cpp',
-    version: '6.7',
+    version: '6.8',
     default_options: ['cpp_std=c++17'],
 )
 

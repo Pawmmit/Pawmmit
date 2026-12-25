@@ -1,8 +1,8 @@
 [wrap-file]
 directory = scintilla
-source_url = https://downloads.sourceforge.net/project/scintilla/scintilla/5.6.7/scintilla567.tgz
-source_filename = scintilla567.tgz
-source_hash = 19e4476706750056f86ca70974810e4a5b08e73477e13f7d9fae78243606f6a7
+source_url = https://downloads.sourceforge.net/project/scintilla/scintilla/5.7.0/scintilla570.tgz
+source_filename = scintilla570.tgz
+source_hash = cc9a20bb7ce9fdd8f4ef32a7ba69fa252fcab47f80a149acaa4f5dd597ea1d01
 patch_directory = scintilla
 
 [provide]
